@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rumbo a América - Juego Interactivo</title>
+  <style>
+    :root {
+      --bg-a: #e9fff5;
+      --bg-b: #e4f1ff;
+      --ink: #12333d;
+      --muted: #63808a;
+      --card: rgba(255,255,255,.94);
+      --green: #26c86f;
+      --green-dark: #109857;
+      --blue: #2b83ff;
+      --blue-dark: #185ec2;
+      --yellow: #ffbf3d;
+      --red: #ff5d73;
+      --red-dark: #c93449;
+      --purple: #8b5cf6;
+      --line: rgba(18,51,61,.12);
+      --shadow: 0 22px 58px rgba(18,51,61,.16);
+      --radius: 28px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 12%, rgba(255,191,61,.42), transparent 24%),
+        radial-gradient(circle at 86% 18%, rgba(43,131,255,.20), transparent 27%),
+        radial-gradient(circle at 15% 88%, rgba(38,200,111,.25), transparent 30%),
+        linear-gradient(135deg, var(--bg-a), var(--bg-b));
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(2px);
+      animation: blob 12s ease-in-out infinite alternate;
+    }
+
+    body::before {
+      width: 280px;
+      height: 280px;
+      left: -105px;
+      bottom: -105px;
+      background: rgba(38,200,111,.26);
+    }
+
+    body::after {
+      width: 230px;
+      height: 230px;
+      right: -80px;
+      top: 42%;
+      background: rgba(255,93,115,.17);
+      animation-delay: -5s;
+    }
+
+    @keyframes blob {
+      from { transform: translate3d(0,0,0) scale(1); }
+      to { transform: translate3d(26px,-34px,0) scale(1.08); }
+    }
+
+    .app {
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+    }
+
+    .screen {
+      width: min(1040px, 100%);
+      display: none;
+      animation: enter .42s cubic-bezier(.2,.85,.2,1) both;
+    }
+    .screen.active { display: block; }
+
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(20px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,.76);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      padding: clamp(22px, 4vw, 44px);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 34px;
+      align-items: center;
+    }
+
+    .kicker {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-weight: 900;
+      background: rgba(38,200,111,.13);
+      color: var(--green-dark);
+      letter-spacing: .01em;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      font-size: clamp(2.25rem, 5.3vw, 5rem);
+      line-height: .92;
+      letter-spacing: -.07em;
+      margin: 20px 0 16px;
+    }
+    h2 {
+      font-size: clamp(1.55rem, 3.2vw, 2.75rem);
+      line-height: 1.04;
+      letter-spacing: -.045em;
+      margin-bottom: 12px;
+    }
+    h3 { margin-bottom: 10px; }
+
+    .lead {
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 1.06rem;
+      max-width: 680px;
+    }
+
+    label {
+      display: block;
+      font-weight: 900;
+      margin: 14px 0 9px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 15px 16px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+      outline: none;
+      transition: border-color .18s, box-shadow .18s, transform .18s;
+    }
+    textarea { min-height: 126px; resize: vertical; line-height: 1.5; }
+    select { cursor: pointer; }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 5px rgba(38,200,111,.14);
+    }
+
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 18px;
+      padding: 15px 22px;
+      font-weight: 950;
+      color: white;
+      background: linear-gradient(180deg, var(--green), var(--green-dark));
+      box-shadow: 0 8px 0 #08733f, 0 18px 34px rgba(16,152,87,.20);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: transform .12s, box-shadow .12s, filter .18s;
+    }
+    .btn:hover { filter: brightness(1.03); transform: translateY(-1px); }
+    .btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #08733f, 0 8px 20px rgba(16,152,87,.15); }
+    .btn:disabled { opacity: .52; cursor: not-allowed; filter: grayscale(.2); transform: none; }
+    .btn.secondary { background: linear-gradient(180deg, var(--blue), var(--blue-dark)); box-shadow: 0 8px 0 #0d469d, 0 18px 34px rgba(43,131,255,.18); }
+    .btn.ghost { color: var(--ink); background: white; border: 2px solid var(--line); box-shadow: 0 8px 0 rgba(18,51,61,.10), 0 16px 26px rgba(18,51,61,.08); }
+
+    .note { color: var(--muted); line-height: 1.55; font-size: .92rem; }
+
+    .visual {
+      min-height: 320px;
+      border-radius: 30px;
+      background: linear-gradient(180deg, rgba(43,131,255,.14), rgba(38,200,111,.12));
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.60);
+    }
+    .sun {
+      position: absolute;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      right: 38px;
+      top: 32px;
+      background: var(--yellow);
+      box-shadow: 0 0 0 18px rgba(255,191,61,.18), 0 0 50px rgba(255,191,61,.35);
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse { 50% { transform: scale(1.07); } }
+    .ocean {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 42%;
+      background:
+        radial-gradient(ellipse at 20% 0%, rgba(255,255,255,.55), transparent 28%),
+        linear-gradient(180deg, #63c7ff, #2b83ff);
+    }
+    .ocean::before, .ocean::after {
+      content: "";
+      position: absolute;
+      width: 150%;
+      height: 36px;
+      left: -20%;
+      top: -15px;
+      background: radial-gradient(circle at 24px 18px, rgba(255,255,255,.78) 0 16px, transparent 17px) repeat-x;
+      background-size: 58px 34px;
+      animation: waves 8s linear infinite;
+    }
+    .ocean::after { opacity: .35; top: 20px; animation-duration: 12s; }
+    @keyframes waves { to { transform: translateX(-116px); } }
+    .ship {
+      position: absolute;
+      width: 210px;
+      height: 160px;
+      left: 50%;
+      bottom: 70px;
+      transform: translateX(-50%);
+      animation: sail 3.2s ease-in-out infinite;
+    }
+    @keyframes sail { 50% { transform: translateX(-50%) translateY(-11px) rotate(-1deg); } }
+    .mast { position: absolute; width: 8px; height: 142px; left: 92px; top: 0; border-radius: 8px; background: #7b4b2a; }
+    .sail-main, .sail-small {
+      position: absolute;
+      background: #fff7dd;
+      border: 3px solid rgba(123,75,42,.35);
+      filter: drop-shadow(0 10px 10px rgba(18,51,61,.12));
+    }
+    .sail-main { width: 92px; height: 104px; left: 100px; top: 10px; clip-path: polygon(0 0, 100% 52%, 0 100%); }
+    .sail-small { width: 80px; height: 88px; left: 15px; top: 22px; clip-path: polygon(100% 0, 100% 100%, 0 58%); }
+    .hull { position: absolute; width: 190px; height: 48px; left: 8px; bottom: 0; border-radius: 0 0 56px 56px; background: linear-gradient(180deg, #b76d39, #7b3f24); }
+    .flag { position: absolute; left: 100px; top: 0; width: 52px; height: 24px; border-radius: 5px 16px 16px 5px; background: var(--red); transform: skewY(-7deg); }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      background: white;
+      border: 1px solid var(--line);
+      padding: 10px 13px;
+      font-weight: 950;
+      white-space: nowrap;
+      box-shadow: 0 9px 20px rgba(18,51,61,.07);
+    }
+    .progress-shell { height: 18px; border-radius: 999px; overflow: hidden; background: rgba(18,51,61,.10); box-shadow: inset 0 2px 4px rgba(0,0,0,.05); }
+    .progress-bar { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--green), var(--yellow)); transition: width .42s cubic-bezier(.2,.85,.2,1); position: relative; }
+    .progress-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); animation: shimmer 1.8s infinite; }
+    @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+    .question-layout { display: grid; grid-template-columns: 125px 1fr; gap: 24px; align-items: start; }
+    .mini {
+      width: 112px;
+      height: 112px;
+      border-radius: 58% 42% 54% 46%;
+      display: grid;
+      place-items: center;
+      font-size: 3rem;
+      background: linear-gradient(145deg, #3de68e, #11a960);
+      box-shadow: 0 16px 36px rgba(16,152,87,.22);
+      animation: idle 2.8s ease-in-out infinite;
+    }
+    @keyframes idle { 50% { transform: translateY(-10px) rotate(2deg); } }
+    .question-title { font-size: clamp(1.28rem, 2.35vw, 2rem); line-height: 1.18; letter-spacing: -.025em; font-weight: 950; margin-bottom: 10px; }
+    .instruction { color: var(--muted); font-weight: 800; margin-bottom: 18px; }
+    .options { display: grid; gap: 14px; margin: 18px 0 24px; }
+    .option {
+      width: 100%;
+      border: 2px solid var(--line);
+      background: white;
+      color: var(--ink);
+      border-radius: 20px;
+      padding: 15px 17px;
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 13px;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+      box-shadow: 0 8px 20px rgba(18,51,61,.06);
+      transition: transform .15s, box-shadow .15s, border-color .15s, background .15s;
+      font: inherit;
+    }
+    .option:hover { transform: translateY(-2px); border-color: rgba(38,200,111,.50); box-shadow: 0 14px 25px rgba(18,51,61,.10); }
+    .option.selected { border-color: var(--blue); background: rgba(43,131,255,.08); box-shadow: 0 0 0 5px rgba(43,131,255,.10); }
+    .option.correct { border-color: var(--green); background: rgba(38,200,111,.12); }
+    .option.wrong { border-color: var(--red); background: rgba(255,93,115,.12); }
+    .letter { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: rgba(18,51,61,.07); font-weight: 950; }
+    .option-text { font-weight: 800; line-height: 1.42; }
+
+    .match-grid, .order-grid { display: grid; gap: 14px; margin: 18px 0 24px; }
+    .match-row, .order-row {
+      display: grid;
+      grid-template-columns: minmax(170px, .85fr) 1.15fr;
+      gap: 12px;
+      align-items: center;
+      background: white;
+      border: 2px solid var(--line);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 8px 20px rgba(18,51,61,.06);
+    }
+    .match-row.correct, .order-row.correct { border-color: var(--green); background: rgba(38,200,111,.10); }
+    .match-row.wrong, .order-row.wrong { border-color: var(--red); background: rgba(255,93,115,.10); }
+    .left-label, .item-label { font-weight: 950; line-height: 1.35; }
+
+    .feedback {
+      display: none;
+      border-radius: 24px;
+      padding: 20px;
+      margin-top: 20px;
+      animation: pop .28s cubic-bezier(.2,.85,.2,1) both;
+    }
+    .feedback.visible { display: block; }
+    .feedback.ok { background: rgba(38,200,111,.13); border: 2px solid rgba(38,200,111,.25); }
+    .feedback.no { background: rgba(255,93,115,.12); border: 2px solid rgba(255,93,115,.23); }
+    @keyframes pop { from { opacity: 0; transform: translateY(9px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .feedback-title { font-size: 1.22rem; font-weight: 950; margin-bottom: 8px; }
+    .feedback p { margin: 8px 0; color: #31525a; line-height: 1.55; }
+
+    .hidden { display: none !important; }
+    .shake { animation: shake .36s ease both; }
+    .bounce { animation: bounce .55s cubic-bezier(.2,.85,.2,1) both; }
+    @keyframes shake { 10%,90% { transform: translateX(-2px); } 20%,80% { transform: translateX(4px); } 30%,50%,70% { transform: translateX(-7px); } 40%,60% { transform: translateX(7px); } }
+    @keyframes bounce { 0% { transform: scale(1); } 35% { transform: scale(1.08); } 70% { transform: scale(.98); } 100% { transform: scale(1); } }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+    .delivery-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 22px 0; }
+    .stat, .delivery {
+      background: white;
+      border: 2px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 12px 25px rgba(18,51,61,.08);
+    }
+    .stat strong { display: block; font-size: 2rem; letter-spacing: -.04em; }
+    .stat span { color: var(--muted); font-weight: 850; }
+    .delivery { min-height: 142px; cursor: pointer; text-align: left; transition: transform .15s, box-shadow .15s, border-color .15s; }
+    .delivery:hover, .delivery.selected { transform: translateY(-3px); border-color: var(--green); box-shadow: 0 18px 28px rgba(18,51,61,.10); }
+    .delivery .icon { font-size: 2rem; display: block; margin-bottom: 10px; }
+    .delivery strong { display: block; font-size: 1.05rem; }
+    .delivery small { color: var(--muted); display: block; line-height: 1.35; margin-top: 6px; }
+    .report-preview { white-space: pre-wrap; background: #f6fafb; border: 1px solid var(--line); padding: 16px; border-radius: 18px; max-height: 230px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size: .86rem; line-height: 1.55; color: #244a52; }
+
+    .confetti { position: fixed; top: -16px; width: 10px; height: 16px; border-radius: 4px; z-index: 20; pointer-events: none; animation: confettiFall var(--dur) linear forwards; }
+    @keyframes confettiFall { to { transform: translate3d(var(--x), 105vh, 0) rotate(760deg); opacity: .2; } }
+    .toast { position: fixed; z-index: 60; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); opacity: 0; transition: .24s; background: #12333d; color: white; border-radius: 999px; padding: 12px 16px; font-weight: 850; max-width: min(92vw, 760px); text-align: center; box-shadow: 0 14px 30px rgba(0,0,0,.22); }
+    .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 860px) {
+      .hero, .question-layout, .topbar, .match-row, .order-row, .stats-grid, .delivery-grid { grid-template-columns: 1fr; }
+      .visual { min-height: 250px; }
+      .ship { transform: translateX(-50%) scale(.82); bottom: 52px; }
+      .mini { width: 88px; height: 88px; font-size: 2.25rem; }
+      .row .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section id="startScreen" class="screen active">
+      <div class="card hero">
+        <div>
+          <span class="kicker">🌎 Rumbo a América · El desafío de Colón</span>
+          <h1>AprendeGO Histórico</h1>
+          <p class="lead">Responde preguntas de opción única, selección múltiple, verdadero/falso, relación, ordenamiento y reflexión. Al final recibirás un informe en formato <strong>.txt</strong> con score, tiempos y errores.</p>
+          <form id="startForm">
+            <label for="username">Nombre del usuario</label>
+            <input id="username" type="text" autocomplete="name" placeholder="Escribe tu nombre aquí" required />
+            <p class="note">El archivo usa <strong>UTF-8</strong>, por eso lee correctamente caracteres como ¿, ¡, ñ, á, é, í, ó, ú y ü.</p>
+            <div class="row" style="margin-top:18px;">
+              <button class="btn" type="submit">Comenzar misión 🚀</button>
+              <button class="btn ghost" id="soundToggle" type="button" aria-pressed="true">Sonido: ON 🔊</button>
+            </div>
+          </form>
+        </div>
+        <div class="visual" aria-hidden="true">
+          <div class="sun"></div>
+          <div class="ship">
+            <div class="flag"></div>
+            <div class="mast"></div>
+            <div class="sail-small"></div>
+            <div class="sail-main"></div>
+            <div class="hull"></div>
+          </div>
+          <div class="ocean"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quizScreen" class="screen">
+      <div class="card">
+        <div class="topbar">
+          <span class="chip" id="questionCounter">Pregunta 1/19</span>
+          <div class="progress-shell" aria-label="Progreso"><div class="progress-bar" id="progressBar"></div></div>
+          <span class="chip" id="liveTimer">⏱ 0.0 s</span>
+        </div>
+        <div class="question-layout">
+          <div class="mini" id="miniMascot" aria-hidden="true">🧭</div>
+          <div>
+            <div class="chip" id="typeBadge" style="margin-bottom:14px;">Opción única</div>
+            <div class="question-title" id="questionText"></div>
+            <div class="instruction" id="instructionText"></div>
+            <div class="options" id="answerArea"></div>
+            <div class="row">
+              <button class="btn secondary" id="answerBtn" disabled>Responder</button>
+              <button class="btn ghost hidden" id="continueBtn">Continuar ➜</button>
+            </div>
+            <div class="feedback" id="feedbackBox">
+              <div class="feedback-title" id="feedbackTitle"></div>
+              <p id="feedbackMessage"></p>
+              <p id="feedbackCorrect"></p>
+              <p id="feedbackJustification"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="finalScreen" class="screen">
+      <div class="card">
+        <span class="kicker">🏁 Informe final</span>
+        <h2 id="finalTitle">Resultado</h2>
+        <p class="lead" id="finalMessage"></p>
+        <div class="stats-grid">
+          <div class="stat"><strong id="scoreStat">0/0</strong><span>Score calificado</span></div>
+          <div class="stat"><strong id="percentStat">0%</strong><span>Porcentaje</span></div>
+          <div class="stat"><strong id="timeStat">0 s</strong><span>Tiempo total</span></div>
+        </div>
+        <h3>Descarga tu informe</h3>
+        <div class="delivery-grid" id="deliveryGrid">
+          <button class="delivery selected" data-method="download" type="button"><span class="icon">⬇️</span><strong>Descargar</strong><small>Descarga el informe directamente en este equipo.</small></button>
+        </div>
+        <div class="row" style="margin:18px 0;">
+          <button class="btn" id="generateReportBtn">Descargar informe .txt</button>
+          <button class="btn ghost" id="restartBtn">Reiniciar juego</button>
+        </div>
+        <h3>Vista previa del informe</h3>
+        <div class="report-preview" id="reportPreview"></div>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    "use strict";
+
+    const QUESTIONS = [
+      {
+        type: "single",
+        level: "Nivel 1 · El Plan Maestro",
+        statement: "¿Cuál era el verdadero \"tesoro\" que buscaba España al apoyar a Colón?",
+        options: ["Oro escondido en el Polo Norte.", "Una \"autopista\" marítima directa para comprar especias en la India.", "Simplemente demostrar que la Tierra no era plana.", "Hacer turismo en África."],
+        correct: 1,
+        justification: "España quería una ruta marítima más directa hacia Oriente para acceder al comercio de especias y riquezas."
+      },
+      {
+        type: "single",
+        level: "Nivel 1 · El Plan Maestro",
+        statement: "¿Qué eran las Capitulaciones de Santa Fe?",
+        options: ["Un mapa secreto del tesoro.", "El diario de navegación de Colón.", "El contrato legal donde los Reyes y Colón se repartían las ganancias.", "Una carta de rendición de los indígenas."],
+        correct: 2,
+        justification: "Las Capitulaciones de Santa Fe fueron acuerdos legales entre Colón y los Reyes Católicos sobre títulos, beneficios y condiciones del viaje."
+      },
+      {
+        type: "single",
+        level: "Opción múltiple · Única respuesta",
+        statement: "¿Cómo se llamaba el océano Atlántico en el siglo XV?",
+        options: ["Mar del Sur", "Mar Caribe", "Mar Océano", "Océano Índico"],
+        correct: 2,
+        justification: "En el siglo XV, el Atlántico era conocido comúnmente como Mar Océano."
+      },
+      {
+        type: "single",
+        level: "Opción múltiple · Única respuesta",
+        statement: "¿En qué año llegó Colón a América?",
+        options: ["1490", "1492", "1500", "1485"],
+        correct: 1,
+        justification: "Colón llegó a América el 12 de octubre de 1492."
+      },
+      {
+        type: "single",
+        level: "Opción múltiple · Única respuesta",
+        statement: "¿Cuál fue la primera isla a la que llegó Colón?",
+        options: ["Cuba", "Haití", "Guanahaní", "Jamaica"],
+        correct: 2,
+        justification: "La primera isla a la que llegó Colón fue Guanahaní, en las Bahamas."
+      },
+      {
+        type: "truefalse",
+        level: "Nivel 2 · Detective histórico",
+        statement: "¿Colón murió sabiendo que había descubierto un nuevo continente?",
+        options: ["Verdadero", "Falso"],
+        correct: 1,
+        justification: "Es falso. Colón murió convencido de que había llegado a las costas de Asia, llamadas entonces las Indias."
+      },
+      {
+        type: "truefalse",
+        level: "Nivel 2 · Detective histórico",
+        statement: "¿Portugal y España eran compañeros de equipo en la exploración?",
+        options: ["Verdadero", "Falso"],
+        correct: 1,
+        justification: "Es falso. Portugal y España eran rivales marítimos que competían por rutas y riquezas."
+      },
+      {
+        type: "truefalse",
+        level: "Verdadero/Falso",
+        statement: "Portugal también buscaba expandirse por vía marítima.",
+        options: ["Verdadero", "Falso"],
+        correct: 0,
+        justification: "Es verdadero. Portugal impulsó exploraciones marítimas, especialmente por rutas africanas y asiáticas."
+      },
+      {
+        type: "multi",
+        level: "Nivel 3 · Experto en impacto",
+        statement: "¿Qué cosas cambiaron en el mundo después de que Colón llegó a América? Elige las 3 correctas.",
+        options: ["Se mezclaron culturas que antes no se conocían.", "Se detuvieron todas las guerras en Europa.", "Empezó el intercambio de productos, como tomate y papa para Europa, y caballo para América.", "Comenzó el proceso de conquista y colonización de las tierras."],
+        correct: [0, 2, 3],
+        justification: "El viaje abrió contactos culturales, intercambios biológicos y comerciales, y procesos de conquista y colonización. No acabó con las guerras europeas."
+      },
+      {
+        type: "reflection",
+        level: "Nivel Pro · Análisis",
+        statement: "El error del nombre: ¿por qué llamar \"indios\" a los habitantes de América fue un error que duró siglos?",
+        placeholder: "Escribe una explicación breve...",
+        minChars: 12,
+        sample: "Porque Colón pensó que estaba en la India. Al usar ese nombre, se ignoró que cada pueblo tenía su propio nombre, cultura y lengua, creando una confusión histórica y cultural.",
+        justification: "Esta pregunta es abierta. Lo importante es reconocer la confusión geográfica de Colón y el desconocimiento de la diversidad de los pueblos americanos."
+      },
+      {
+        type: "single",
+        level: "Supervivencia en alta mar",
+        statement: "En el siglo XV, muchos marineros creían que en el Mar Océano habitaban monstruos gigantes o que el agua hervía al alejarse mucho. Si tú fueras un marinero, ¿qué te daría más miedo?",
+        options: ["Quedarte sin comida y agua en medio del océano.", "Caer por el borde de la Tierra si esta fuera plana.", "Que los monstruos marinos destruyeran las carabelas.", "Todas las anteriores."],
+        correct: 3,
+        justification: "La opción D reúne los temores asociados al desconocimiento, la escasez y los mitos marítimos de la época."
+      },
+      {
+        type: "single",
+        level: "Supervivencia en alta mar",
+        statement: "Si un viaje de estos duraba meses, ¿cuál de estos alimentos crees que NO llevaban en los barcos?",
+        options: ["Galletas saladas muy duras, llamadas bizcocho.", "Carne salada para que no se pudriera.", "Helados y frutas frescas para el postre.", "Vino y agua, que a veces se ponía verde."],
+        correct: 2,
+        justification: "No llevaban helados ni frutas frescas para todo el viaje, porque no existían las condiciones de conservación necesarias."
+      },
+      {
+        type: "matching",
+        level: "Relación · Viajes de Colón",
+        statement: "Relaciona cada viaje con su característica.",
+        pairs: [
+          { left: "Primer viaje", right: "Llegada a América" },
+          { left: "Segundo viaje", right: "Conflictos con indígenas" },
+          { left: "Tercer viaje", right: "Crisis y levantamientos" },
+          { left: "Cuarto viaje", right: "Exploración de Centroamérica" }
+        ],
+        justification: "Cada viaje tuvo un énfasis histórico diferente: llegada, conflictos, crisis y exploración centroamericana."
+      },
+      {
+        type: "matching",
+        level: "Relación · Personajes y roles",
+        statement: "Relaciona cada personaje con su rol histórico.",
+        pairs: [
+          { left: "Cristóbal Colón", right: "Navegante" },
+          { left: "Isabel I", right: "Reina de Castilla" },
+          { left: "Fernando V", right: "Rey de Aragón" }
+        ],
+        justification: "Colón fue el navegante del proyecto, Isabel I era reina de Castilla y Fernando V era rey de Aragón."
+      },
+      {
+        type: "ordering",
+        level: "Ordenamiento · Línea de tiempo",
+        statement: "Ordena los viajes de Colón según la secuencia histórica.",
+        items: ["Exploración de Centroamérica", "Llegada a América", "Exploración del Caribe", "Crisis y conflictos"],
+        correct: ["Llegada a América", "Exploración del Caribe", "Crisis y conflictos", "Exploración de Centroamérica"],
+        justification: "La secuencia esperada es: llegada a América en 1492, exploración del Caribe, crisis y conflictos, y luego exploración de Centroamérica."
+      },
+      {
+        type: "single",
+        level: "Comparación · Pensamiento crítico",
+        statement: "¿Cuál es una diferencia entre España y Portugal en la expansión marítima?",
+        options: ["España exploró África primero", "Portugal buscó rutas por África y Asia", "España no participó en exploraciones", "Portugal llegó primero a América"],
+        correct: 1,
+        justification: "Portugal se destacó por buscar rutas marítimas hacia África y Asia antes y durante la competencia ibérica."
+      },
+      {
+        type: "single",
+        level: "Análisis histórico",
+        statement: "¿Por qué fue arriesgado el viaje de Colón?",
+        options: ["No había barcos", "No se conocía la ruta", "No había marineros", "Era muy corto"],
+        correct: 1,
+        justification: "El viaje era arriesgado porque la ruta no estaba comprobada y existía gran incertidumbre sobre distancia, provisiones y destino."
+      },
+      {
+        type: "reflection",
+        level: "Pregunta creativa",
+        statement: "Si fueras un marinero en 1492, ¿qué sentirías antes del viaje? Explica brevemente.",
+        placeholder: "Por ejemplo: miedo, emoción, duda, curiosidad... explica por qué.",
+        minChars: 8,
+        sample: "Una respuesta posible puede mencionar miedo por lo desconocido, emoción por explorar, duda por la ruta o preocupación por la comida y el agua.",
+        justification: "Esta pregunta busca reflexión personal. No tiene una única respuesta correcta, pero debe estar conectada con el contexto del viaje."
+      },
+      {
+        type: "reflection",
+        level: "Pregunta creativa",
+        statement: "¿Qué habría pasado si Colón no recibía apoyo de los Reyes Católicos? Responde con una hipótesis breve.",
+        placeholder: "Escribe tu hipótesis...",
+        minChars: 10,
+        sample: "Una hipótesis razonable es que Colón habría buscado apoyo en otro reino, o que España habría tardado más en participar directamente en la expansión atlántica.",
+        justification: "La pregunta evalúa pensamiento hipotético. La respuesta debe ser coherente con la competencia marítima entre reinos europeos."
+      }
+    ];
+
+    const state = {
+      username: "",
+      current: 0,
+      score: 0,
+      selected: new Set(),
+      questionStart: 0,
+      timerInterval: null,
+      soundEnabled: true,
+      selectedMethod: "download",
+      answers: []
+    };
+
+    const $ = id => document.getElementById(id);
+    const screens = { start: $("startScreen"), quiz: $("quizScreen"), final: $("finalScreen") };
+    const els = {
+      startForm: $("startForm"), username: $("username"), soundToggle: $("soundToggle"),
+      questionCounter: $("questionCounter"), progressBar: $("progressBar"), liveTimer: $("liveTimer"),
+      typeBadge: $("typeBadge"), questionText: $("questionText"), instructionText: $("instructionText"), answerArea: $("answerArea"),
+      answerBtn: $("answerBtn"), continueBtn: $("continueBtn"), feedbackBox: $("feedbackBox"), feedbackTitle: $("feedbackTitle"),
+      feedbackMessage: $("feedbackMessage"), feedbackCorrect: $("feedbackCorrect"), feedbackJustification: $("feedbackJustification"), miniMascot: $("miniMascot"),
+      finalTitle: $("finalTitle"), finalMessage: $("finalMessage"), scoreStat: $("scoreStat"), percentStat: $("percentStat"), timeStat: $("timeStat"),
+      deliveryGrid: $("deliveryGrid"), contactPanel: $("contactPanel"), contactLabel: $("contactLabel"), contactInput: $("contactInput"), contactNote: $("contactNote"),
+      generateReportBtn: $("generateReportBtn"), restartBtn: $("restartBtn"), reportPreview: $("reportPreview"), toast: $("toast")
+    };
+
+    const typeInfo = {
+      single: { label: "Opción única", instruction: "Elige una sola respuesta." },
+      truefalse: { label: "Verdadero / Falso", instruction: "Elige si la afirmación es verdadera o falsa." },
+      multi: { label: "Selección múltiple", instruction: "Elige todas las respuestas correctas. Puede haber más de una." },
+      matching: { label: "Relación", instruction: "Relaciona cada elemento de la izquierda con la opción correcta." },
+      ordering: { label: "Ordenamiento", instruction: "Asigna a cada elemento su posición correcta en la línea de tiempo." },
+      reflection: { label: "Respuesta abierta", instruction: "Escribe una respuesta breve. Esta pregunta se registra, pero no se califica con correcto/incorrecto." }
+    };
+
+    function scoredQuestions() {
+      return QUESTIONS.filter(q => q.type !== "reflection").length;
+    }
+
+    function showScreen(name) {
+      Object.values(screens).forEach(screen => screen.classList.remove("active"));
+      screens[name].classList.add("active");
+    }
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatSeconds(seconds) {
+      if (seconds < 60) return `${seconds.toFixed(1)} s`;
+      const min = Math.floor(seconds / 60);
+      const sec = seconds % 60;
+      return `${min} min ${sec.toFixed(1)} s`;
+    }
+
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      const ctx = new AudioContext();
+      const master = ctx.createGain();
+      master.gain.value = 0.08;
+      master.connect(ctx.destination);
+      const patterns = { click: [420], ok: [523.25, 659.25, 783.99], no: [220, 174.61], finish: [392, 493.88, 587.33, 783.99] };
+      const notes = patterns[type] || patterns.click;
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type === "no" ? "sawtooth" : "sine";
+        osc.frequency.value = freq;
+        const t = ctx.currentTime + i * 0.12;
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.8, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(t);
+        osc.stop(t + 0.14);
+      });
+      setTimeout(() => ctx.close().catch(() => {}), 900);
+    }
+
+    function toast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("visible");
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => els.toast.classList.remove("visible"), 3200);
+    }
+
+    function burstConfetti(amount = 34) {
+      const colors = ["#26c86f", "#2b83ff", "#ffbf3d", "#ff5d73", "#8b5cf6"];
+      for (let i = 0; i < amount; i++) {
+        const piece = document.createElement("span");
+        piece.className = "confetti";
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.setProperty("--x", `${(Math.random() - .5) * 240}px`);
+        piece.style.setProperty("--dur", `${2.1 + Math.random() * 1.5}s`);
+        document.body.appendChild(piece);
+        piece.addEventListener("animationend", () => piece.remove());
+      }
+    }
+
+    function resetFeedback() {
+      els.feedbackBox.className = "feedback";
+      els.feedbackTitle.textContent = "";
+      els.feedbackMessage.textContent = "";
+      els.feedbackCorrect.textContent = "";
+      els.feedbackJustification.textContent = "";
+    }
+
+    function startQuestionTimer() {
+      clearInterval(state.timerInterval);
+      state.questionStart = performance.now();
+      els.liveTimer.textContent = "⏱ 0.0 s";
+      state.timerInterval = setInterval(() => {
+        const elapsed = (performance.now() - state.questionStart) / 1000;
+        els.liveTimer.textContent = `⏱ ${elapsed.toFixed(1)} s`;
+      }, 100);
+    }
+
+    function stopQuestionTimer() {
+      clearInterval(state.timerInterval);
+      return (performance.now() - state.questionStart) / 1000;
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[state.current];
+      state.selected = new Set();
+      resetFeedback();
+      els.answerArea.innerHTML = "";
+      els.answerArea.className = "options";
+      els.answerBtn.disabled = true;
+      els.answerBtn.classList.remove("hidden");
+      els.continueBtn.classList.add("hidden");
+      els.miniMascot.textContent = q.type === "ordering" ? "⏳" : q.type === "matching" ? "🔗" : q.type === "reflection" ? "📝" : "🧭";
+      els.miniMascot.classList.remove("shake", "bounce");
+      els.questionCounter.textContent = `Pregunta ${state.current + 1}/${QUESTIONS.length}`;
+      els.progressBar.style.width = `${(state.current / QUESTIONS.length) * 100}%`;
+      els.typeBadge.textContent = `${typeInfo[q.type].label} · ${q.level}`;
+      els.questionText.textContent = q.statement;
+      els.instructionText.textContent = typeInfo[q.type].instruction;
+
+      if (q.type === "single" || q.type === "truefalse") renderChoiceQuestion(q, false);
+      if (q.type === "multi") renderChoiceQuestion(q, true);
+      if (q.type === "matching") renderMatchingQuestion(q);
+      if (q.type === "ordering") renderOrderingQuestion(q);
+      if (q.type === "reflection") renderReflectionQuestion(q);
+      startQuestionTimer();
+    }
+
+    function renderChoiceQuestion(q, multiple) {
+      q.options.forEach((option, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option";
+        btn.dataset.index = String(index);
+        const letter = document.createElement("span");
+        letter.className = "letter";
+        letter.textContent = String.fromCharCode(65 + index);
+        const text = document.createElement("span");
+        text.className = "option-text";
+        text.textContent = option;
+        btn.append(letter, text);
+        btn.addEventListener("click", () => {
+          playTone("click");
+          if (multiple) {
+            state.selected.has(index) ? state.selected.delete(index) : state.selected.add(index);
+          } else {
+            state.selected = new Set([index]);
+          }
+          [...els.answerArea.querySelectorAll(".option")].forEach(button => {
+            button.classList.toggle("selected", state.selected.has(Number(button.dataset.index)));
+          });
+          els.answerBtn.disabled = state.selected.size === 0;
+        });
+        els.answerArea.appendChild(btn);
+      });
+    }
+
+    function renderMatchingQuestion(q) {
+      els.answerArea.className = "options match-grid";
+      const targets = shuffle(q.pairs.map(pair => pair.right));
+      q.pairs.forEach((pair, index) => {
+        const row = document.createElement("div");
+        row.className = "match-row";
+        row.dataset.index = String(index);
+        const left = document.createElement("div");
+        left.className = "left-label";
+        left.textContent = pair.left;
+        const select = document.createElement("select");
+        select.dataset.index = String(index);
+        select.innerHTML = `<option value="">Selecciona una opción...</option>${targets.map(target => `<option value="${escapeHtml(target)}">${escapeHtml(target)}</option>`).join("")}`;
+        select.addEventListener("change", updateStructuredCompleteness);
+        row.append(left, select);
+        els.answerArea.appendChild(row);
+      });
+    }
+
+    function renderOrderingQuestion(q) {
+      els.answerArea.className = "options order-grid";
+      q.items.forEach((item, index) => {
+        const row = document.createElement("div");
+        row.className = "order-row";
+        row.dataset.index = String(index);
+        const label = document.createElement("div");
+        label.className = "item-label";
+        label.textContent = item;
+        const select = document.createElement("select");
+        select.dataset.item = item;
+        const options = Array.from({ length: q.items.length }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+        select.innerHTML = `<option value="">Posición...</option>${options}`;
+        select.addEventListener("change", updateStructuredCompleteness);
+        row.append(label, select);
+        els.answerArea.appendChild(row);
+      });
+    }
+
+    function renderReflectionQuestion(q) {
+      els.answerArea.className = "options";
+      const textarea = document.createElement("textarea");
+      textarea.id = "reflectionAnswer";
+      textarea.placeholder = q.placeholder || "Escribe tu respuesta...";
+      textarea.addEventListener("input", () => {
+        els.answerBtn.disabled = textarea.value.trim().length < (q.minChars || 3);
+      });
+      els.answerArea.appendChild(textarea);
+    }
+
+    function updateStructuredCompleteness() {
+      const q = QUESTIONS[state.current];
+      const selects = [...els.answerArea.querySelectorAll("select")];
+      const allFilled = selects.every(select => select.value !== "");
+      els.answerBtn.disabled = !allFilled;
+      if (q.type === "matching" || q.type === "ordering") playTone("click");
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", "\"": "&quot;" }[char]));
+    }
+
+    function sameSet(a, b) {
+      if (a.length !== b.length) return false;
+      const sortedA = [...a].sort((x, y) => x - y);
+      const sortedB = [...b].sort((x, y) => x - y);
+      return sortedA.every((value, index) => value === sortedB[index]);
+    }
+
+    function checkUniqueSelectValues(selects, warning) {
+      const values = selects.map(select => select.value).filter(Boolean);
+      const unique = new Set(values);
+      if (values.length !== unique.size) {
+        toast(warning);
+        return false;
+      }
+      return true;
+    }
+
+    function evaluateCurrentQuestion() {
+      const q = QUESTIONS[state.current];
+      if (q.type === "single" || q.type === "truefalse") {
+        const selectedIndex = [...state.selected][0];
+        return {
+          isScored: true,
+          isCorrect: selectedIndex === q.correct,
+          selectedText: `${String.fromCharCode(65 + selectedIndex)}. ${q.options[selectedIndex]}`,
+          correctText: `${String.fromCharCode(65 + q.correct)}. ${q.options[q.correct]}`
+        };
+      }
+
+      if (q.type === "multi") {
+        const selected = [...state.selected];
+        const selectedText = selected.length ? selected.sort((a, b) => a - b).map(i => `${String.fromCharCode(65 + i)}. ${q.options[i]}`).join("; ") : "Sin respuesta";
+        const correctText = q.correct.map(i => `${String.fromCharCode(65 + i)}. ${q.options[i]}`).join("; ");
+        return { isScored: true, isCorrect: sameSet(selected, q.correct), selectedText, correctText };
+      }
+
+      if (q.type === "matching") {
+        const selects = [...els.answerArea.querySelectorAll("select")];
+        if (!checkUniqueSelectValues(selects, "En relación no debes repetir la misma opción. Revisa tus parejas.")) return null;
+        const selectedPairs = q.pairs.map((pair, i) => ({ left: pair.left, selected: selects[i].value, correct: pair.right }));
+        const isCorrect = selectedPairs.every(pair => pair.selected === pair.correct);
+        const selectedText = selectedPairs.map(pair => `${pair.left} → ${pair.selected}`).join(" | ");
+        const correctText = q.pairs.map(pair => `${pair.left} → ${pair.right}`).join(" | ");
+        selectedPairs.forEach((pair, i) => {
+          els.answerArea.querySelector(`.match-row[data-index="${i}"]`).classList.add(pair.selected === pair.correct ? "correct" : "wrong");
+        });
+        return { isScored: true, isCorrect, selectedText, correctText };
+      }
+
+      if (q.type === "ordering") {
+        const selects = [...els.answerArea.querySelectorAll("select")];
+        if (!checkUniqueSelectValues(selects, "En ordenamiento no debes repetir posiciones. Usa cada número una sola vez.")) return null;
+        const byPosition = selects.map(select => ({ item: select.dataset.item, position: Number(select.value) })).sort((a, b) => a.position - b.position);
+        const userOrder = byPosition.map(entry => entry.item);
+        const isCorrect = userOrder.every((item, i) => item === q.correct[i]);
+        const selectedText = userOrder.map((item, i) => `${i + 1}. ${item}`).join(" | ");
+        const correctText = q.correct.map((item, i) => `${i + 1}. ${item}`).join(" | ");
+        selects.forEach(select => {
+          const item = select.dataset.item;
+          const chosenPosition = Number(select.value) - 1;
+          const expectedPosition = q.correct.indexOf(item);
+          select.closest(".order-row").classList.add(chosenPosition === expectedPosition ? "correct" : "wrong");
+        });
+        return { isScored: true, isCorrect, selectedText, correctText };
+      }
+
+      if (q.type === "reflection") {
+        const textarea = $("reflectionAnswer");
+        const text = textarea.value.trim();
+        return { isScored: false, isCorrect: true, selectedText: text, correctText: q.sample || "Respuesta abierta." };
+      }
+
+      return null;
+    }
+
+    function answerCurrentQuestion() {
+      const q = QUESTIONS[state.current];
+      const evaluation = evaluateCurrentQuestion();
+      if (!evaluation) return;
+      const elapsed = stopQuestionTimer();
+
+      [...els.answerArea.querySelectorAll("button.option")].forEach(button => {
+        button.disabled = true;
+        const index = Number(button.dataset.index);
+        if (q.type === "single" || q.type === "truefalse") {
+          if (index === q.correct) button.classList.add("correct");
+          if (state.selected.has(index) && index !== q.correct) button.classList.add("wrong");
+        }
+        if (q.type === "multi") {
+          if (q.correct.includes(index)) button.classList.add("correct");
+          if (state.selected.has(index) && !q.correct.includes(index)) button.classList.add("wrong");
+        }
+      });
+      [...els.answerArea.querySelectorAll("select, textarea")].forEach(control => control.disabled = true);
+
+      if (evaluation.isScored && evaluation.isCorrect) state.score += 1;
+
+      const answerRecord = {
+        questionNumber: state.current + 1,
+        type: q.type,
+        level: q.level,
+        statement: q.statement,
+        selectedText: evaluation.selectedText,
+        correctText: evaluation.correctText,
+        justification: q.justification,
+        isScored: evaluation.isScored,
+        isCorrect: evaluation.isCorrect,
+        seconds: elapsed
+      };
+      state.answers.push(answerRecord);
+      showFeedback(q, answerRecord);
+      els.answerBtn.classList.add("hidden");
+      els.continueBtn.classList.remove("hidden");
+    }
+
+    function showFeedback(q, record) {
+      els.feedbackBox.classList.add("visible");
+      if (!record.isScored) {
+        els.feedbackBox.classList.add("ok");
+        els.feedbackTitle.textContent = "Respuesta registrada 📝";
+        els.feedbackMessage.textContent = "Esta pregunta es de reflexión, por eso no se marca como correcta o incorrecta.";
+        els.feedbackCorrect.textContent = `Idea guía: ${record.correctText}`;
+        els.feedbackJustification.textContent = `Comentario: ${q.justification}`;
+        els.miniMascot.textContent = "📜";
+        els.miniMascot.classList.add("bounce");
+        playTone("ok");
+        return;
+      }
+
+      if (record.isCorrect) {
+        els.feedbackBox.classList.add("ok");
+        els.feedbackTitle.textContent = "¡Correcto! 🎉";
+        els.feedbackMessage.textContent = "Excelente. Tu respuesta coincide con la solución esperada.";
+        els.feedbackCorrect.textContent = `Respuesta correcta: ${record.correctText}`;
+        els.feedbackJustification.textContent = `Justificación: ${record.justification}`;
+        els.miniMascot.textContent = "🤩";
+        els.miniMascot.classList.add("bounce");
+        playTone("ok");
+        burstConfetti(22);
+      } else {
+        els.feedbackBox.classList.add("no");
+        els.feedbackTitle.textContent = "Casi, pero no era esa respuesta 😅";
+        els.feedbackMessage.textContent = `Tu respuesta: ${record.selectedText}`;
+        els.feedbackCorrect.textContent = `Respuesta correcta: ${record.correctText}`;
+        els.feedbackJustification.textContent = `Justificación: ${record.justification}`;
+        els.miniMascot.textContent = "🧐";
+        els.miniMascot.classList.add("shake");
+        playTone("no");
+      }
+    }
+
+    function goNext() {
+      state.current += 1;
+      if (state.current >= QUESTIONS.length) showFinal();
+      else renderQuestion();
+    }
+
+    function showFinal() {
+      clearInterval(state.timerInterval);
+      const graded = scoredQuestions();
+      const totalSeconds = state.answers.reduce((acc, item) => acc + item.seconds, 0);
+      const percent = Math.round((state.score / graded) * 100);
+      showScreen("final");
+      els.finalTitle.textContent = `¡Terminaste, ${state.username}!`;
+      els.finalMessage.textContent = percent >= 85 ? "Excelente navegación histórica. Tu informe ya está listo." : percent >= 65 ? "Buen recorrido. Revisa las preguntas erradas para reforzar detalles." : "Este intento sirve como diagnóstico. El informe te mostrará qué debes repasar.";
+      els.scoreStat.textContent = `${state.score}/${graded}`;
+      els.percentStat.textContent = `${percent}%`;
+      els.timeStat.textContent = formatSeconds(totalSeconds);
+      els.reportPreview.textContent = buildReport();
+      playTone("finish");
+      burstConfetti(56);
+    }
+
+    function buildReport() {
+      const now = new Date();
+      const graded = scoredQuestions();
+      const totalSeconds = state.answers.reduce((acc, item) => acc + item.seconds, 0);
+      const percent = ((state.score / graded) * 100).toFixed(1);
+      const wrongAnswers = state.answers.filter(item => item.isScored && !item.isCorrect);
+      const reflections = state.answers.filter(item => !item.isScored);
+      const lines = [];
+      lines.push("INFORME DE RESULTADOS - RUMBO A AMÉRICA");
+      lines.push("==========================================");
+      lines.push(`Usuario: ${state.username}`);
+      lines.push(`Fecha y hora: ${now.toLocaleString("es-CO")}`);
+      lines.push(`Score calificado: ${state.score}/${graded}`);
+      lines.push(`Porcentaje: ${percent}%`);
+      lines.push(`Preguntas totales: ${QUESTIONS.length}`);
+      lines.push(`Preguntas abiertas no calificadas: ${reflections.length}`);
+      lines.push(`Tiempo total: ${formatSeconds(totalSeconds)}`);
+      lines.push("");
+      lines.push("TIEMPO POR PREGUNTA");
+      lines.push("-------------------");
+      state.answers.forEach(item => {
+        const status = item.isScored ? (item.isCorrect ? "Correcta" : "Errada") : "Abierta registrada";
+        lines.push(`Pregunta ${item.questionNumber} [${typeInfo[item.type].label}]: ${formatSeconds(item.seconds)} - ${status}`);
+      });
+      lines.push("");
+      lines.push("PREGUNTAS ERRADAS");
+      lines.push("-----------------");
+      if (wrongAnswers.length === 0) {
+        lines.push("No hubo preguntas erradas en las preguntas calificadas. ¡Excelente trabajo!");
+      } else {
+        wrongAnswers.forEach(item => {
+          lines.push("");
+          lines.push(`Pregunta ${item.questionNumber} - ${item.level}`);
+          lines.push(`Enunciado: ${item.statement}`);
+          lines.push(`Opción/respuesta marcada: ${item.selectedText}`);
+          lines.push(`Respuesta correcta: ${item.correctText}`);
+          lines.push(`Justificación: ${item.justification}`);
+        });
+      }
+      lines.push("");
+      lines.push("RESPUESTAS ABIERTAS REGISTRADAS");
+      lines.push("-------------------------------");
+      if (reflections.length === 0) {
+        lines.push("No hubo preguntas abiertas.");
+      } else {
+        reflections.forEach(item => {
+          lines.push("");
+          lines.push(`Pregunta ${item.questionNumber} - ${item.level}`);
+          lines.push(`Enunciado: ${item.statement}`);
+          lines.push(`Respuesta del usuario: ${item.selectedText}`);
+          lines.push(`Idea guía: ${item.correctText}`);
+        });
+      }
+      lines.push("");
+      lines.push("Archivo generado automáticamente desde un index.html local con codificación UTF-8.");
+      return lines.join("\n");
+    }
+
+    function reportFileName() {
+      const cleanName = state.username.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "usuario";
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
+      return `informe_colon_${cleanName}_${stamp}.txt`;
+    }
+
+    function downloadReport() {
+      const report = buildReport();
+      const blob = new Blob(["\uFEFF" + report], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = reportFileName();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast("Informe .txt descargado correctamente.");
+    }
+
+
+
+    function setDeliveryMethod(method) {
+      state.selectedMethod = "download";
+      [...els.deliveryGrid.querySelectorAll(".delivery")].forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.method === "download");
+      });
+    }
+
+    async function generateReportByMethod() {
+      const report = buildReport();
+      els.reportPreview.textContent = report;
+      downloadReport();
+    }
+
+    function restartGame() {
+      state.current = 0;
+      state.score = 0;
+      state.selected = new Set();
+      state.answers = [];
+      els.username.value = "";
+      setDeliveryMethod("download");
+      showScreen("start");
+      els.username.focus();
+    }
+
+    els.startForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const name = els.username.value.trim();
+      if (!name) { toast("Escribe el nombre del usuario para iniciar."); return; }
+      state.username = name;
+      state.current = 0;
+      state.score = 0;
+      state.answers = [];
+      showScreen("quiz");
+      renderQuestion();
+      playTone("click");
+    });
+
+    els.soundToggle.addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      els.soundToggle.textContent = state.soundEnabled ? "Sonido: ON 🔊" : "Sonido: OFF 🔇";
+      els.soundToggle.setAttribute("aria-pressed", String(state.soundEnabled));
+      if (state.soundEnabled) playTone("click");
+    });
+
+    els.answerBtn.addEventListener("click", answerCurrentQuestion);
+    els.continueBtn.addEventListener("click", goNext);
+    els.deliveryGrid.addEventListener("click", event => {
+      const btn = event.target.closest(".delivery");
+      if (!btn) return;
+      setDeliveryMethod(btn.dataset.method);
+      playTone("click");
+    });
+    els.generateReportBtn.addEventListener("click", generateReportByMethod);
+    els.restartBtn.addEventListener("click", restartGame);
+
+    document.addEventListener("keydown", event => {
+      if (!screens.quiz.classList.contains("active")) return;
+      const q = QUESTIONS[state.current];
+      const key = event.key.toLowerCase();
+      const letters = ["a", "b", "c", "d", "e"];
+      const index = letters.indexOf(key);
+      if ((q.type === "single" || q.type === "truefalse" || q.type === "multi") && index >= 0 && index < q.options.length && !els.answerBtn.classList.contains("hidden")) {
+        const button = els.answerArea.querySelector(`.option[data-index="${index}"]`);
+        if (button) button.click();
+      }
+      if (key === "enter" && !event.shiftKey) {
+        if (event.target && event.target.tagName === "TEXTAREA") return;
+        if (!els.answerBtn.classList.contains("hidden") && !els.answerBtn.disabled) answerCurrentQuestion();
+        else if (!els.continueBtn.classList.contains("hidden")) goNext();
+      }
+    });
+
+    setDeliveryMethod("download");
+  </script>
+</body>
+</html>
