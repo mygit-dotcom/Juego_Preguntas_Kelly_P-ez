@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Perceptrón minimalista — partícula y matriz de confusión</title>
+<style>
+  :root{
+    --bg:#f7f7f5;
+    --paper:#ffffff;
+    --ink:#111111;
+    --muted:#6b6b6b;
+    --line:#d8d8d8;
+    --soft:#eeeeec;
+    --dark:#000000;
+    --shadow: 0 18px 45px rgba(0,0,0,.08);
+    --radius:24px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Ubuntu", "Trebuchet MS", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  header{
+    padding:24px 28px 10px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+  }
+  h1{margin:0;font-size:clamp(24px,3vw,42px);letter-spacing:-.05em;line-height:.95;font-weight:800}
+  .subtitle{color:var(--muted);font-size:14px;margin-top:8px;max-width:720px;line-height:1.35}
+  .badge{border:1px solid var(--ink);border-radius:999px;padding:8px 12px;background:#fff;font-weight:700;font-size:12px;white-space:nowrap}
+  main{padding:12px 24px 28px;display:grid;grid-template-columns:360px minmax(520px,1fr) 330px;gap:18px;align-items:start}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .card h2{font-size:14px;text-transform:uppercase;letter-spacing:.12em;margin:0;color:#222}
+  .cardHead{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .cardBody{padding:18px 20px}
+  canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:18px;background:#fff;display:block;cursor:crosshair}
+  .hint{font-size:12px;color:var(--muted);line-height:1.35;margin-top:10px}
+  select,input,button{font-family:inherit}
+  select,input[type="number"]{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;outline:none;color:#111;font-weight:600}
+  select:focus,input:focus{border-color:#111}
+  button{border:1px solid #111;background:#111;color:#fff;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer;transition:transform .12s ease, background .12s ease}
+  button:hover{transform:translateY(-1px)}
+  button.secondary{background:#fff;color:#111}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .stack{display:grid;gap:12px}
+  .small{font-size:12px;color:var(--muted)}
+  .valuePill{border:1px solid var(--line);border-radius:999px;padding:7px 10px;background:#fafafa;font-size:12px;font-weight:700;color:#111}
+  .xgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  label{font-size:12px;color:#444;font-weight:700;display:grid;gap:6px}
+  .netWrap{padding:8px;background:#fff}
+  #network{width:100%;height:auto;display:block;border-radius:calc(var(--radius) - 8px);background:#fff}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  details{border:1px solid var(--line);border-radius:18px;background:#fff;overflow:hidden}
+  summary{padding:12px 14px;cursor:pointer;font-weight:800;font-size:13px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-weight:900;font-size:18px}
+  details[open] summary::after{content:"−"}
+  .detailsBody{padding:0 14px 14px;border-top:1px solid var(--line);display:grid;gap:12px}
+  .paramBox{background:#fafafa;border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
+  .paramTitle{font-weight:900;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .paramTitle code{font-size:12px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+  .paramRow{display:grid;grid-template-columns:44px 1fr 68px;gap:8px;align-items:center}
+  .paramRow span{font-size:12px;font-weight:800;color:#333}
+  input[type="range"]{width:100%;accent-color:#111}
+  .metricsGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .metric{border:1px solid var(--line);border-radius:18px;background:#fafafa;padding:12px}
+  .metric .num{font-size:26px;font-weight:900;letter-spacing:-.04em}
+  .metric .lab{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:800}
+  table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;margin-top:12px}
+  th,td{padding:12px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line);font-size:13px}
+  th:last-child,td:last-child{border-right:0}
+  tr:last-child td{border-bottom:0}
+  th{background:#f3f3f1;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#444}
+  .bigPred{border:1px solid #111;border-radius:22px;padding:16px;background:#111;color:#fff;text-align:center;margin-top:12px}
+  .bigPred .class{font-size:42px;font-weight:900;line-height:1;letter-spacing:-.06em}
+  .bigPred .desc{font-size:12px;opacity:.82;margin-top:5px}
+  .flowList{display:grid;gap:8px;margin-top:12px}
+  .flowItem{border:1px solid var(--line);border-radius:14px;background:#fafafa;padding:10px;font-size:12px;line-height:1.35}
+  .flowItem b{font-size:13px;color:#111}
+  .legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#555;align-items:center}
+  .dot{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #111;background:#111}
+  .dot.open{background:#fff}
+  .dot.star{background:#fff;border:2px solid #111;position:relative}
+  .dot.star::after{content:"";position:absolute;inset:2px;background:#111;border-radius:50%}
+  .topTools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .compactSelect{max-width:170px}
+  @media (max-width:1150px){main{grid-template-columns:1fr}.card{max-width:100%}header{align-items:flex-start;flex-direction:column}.controls{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Perceptrón visual</h1>
+    <div class="subtitle">Mueve una partícula de entrada, ajusta los pesos y observa cómo viaja por la red hasta producir una predicción. La matriz de confusión se actualiza en tiempo real.</div>
+  </div>
+  <div class="badge">blanco · negro · minimalista</div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="cardHead"><h2>Entrada 2D</h2><span class="valuePill" id="particleLabel">X* = (0.20, -0.20)</span></div>
+    <div class="cardBody">
+      <div class="topTools">
+        <select id="dataset" class="compactSelect">
+          <option value="diagonal">Patrón diagonal</option>
+          <option value="xor4">Puerta XOR</option>
+          <option value="xnor4">Puerta XNOR</option>
+          <option value="and4">Puerta AND</option>
+          <option value="or4">Puerta OR</option>
+          <option value="circle">Isla circular</option>
+        </select>
+        <button class="secondary" id="presetBtn">preset</button>
+      </div>
+      <canvas id="plane" width="640" height="640" aria-label="Plano de entrada con puntos y rectas"></canvas>
+      <div class="legend">
+        <span><i class="dot"></i> clase 1</span>
+        <span><i class="dot open"></i> clase 0</span>
+        <span><i class="dot star"></i> partícula X*</span>
+      </div>
+      <div class="hint">Arrastra la partícula para probar una entrada. Arrastra una recta para cambiar su intercepto. La pendiente se ajusta en los controles.</div>
+      <div class="xgrid">
+        <label>x₁<input id="px" type="number" step="0.01" min="-1" max="1" value="0.20"></label>
+        <label>x₂<input id="py" type="number" step="0.01" min="-1" max="1" value="-0.20"></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="cardHead">
+      <h2>Diagrama del perceptrón</h2>
+      <div class="row">
+        <button id="animateBtn">ver partícula</button>
+        <button class="secondary" id="randomBtn">punto aleatorio</button>
+      </div>
+    </div>
+    <div class="netWrap">
+      <svg id="network" viewBox="0 0 940 540" role="img" aria-label="Red tipo perceptrón con dos entradas, dos neuronas ocultas y una salida"></svg>
+    </div>
+    <div class="cardBody" style="padding-top:0">
+      <div class="controls">
+        <details open>
+          <summary>Activaciones</summary>
+          <div class="detailsBody">
+            <label>Capa oculta
+              <select id="actHidden">
+                <option value="step">Escalón</option>
+                <option value="sigmoid">Sigmoide</option>
+                <option value="tanh">Tanh</option>
+                <option value="relu">ReLU</option>
+                <option value="leaky">Leaky ReLU</option>
+                <option value="linear">Lineal</option>
+              </select>
+            </label>
+            <label>Salida
+              <select id="actOut">
+                <option value="step">Escalón</option>
+                <option value="sigmoid">Sigmoide</option>
+                <option value="tanh">Tanh</option>
+                <option value="relu">ReLU</option>
+                <option value="linear">Lineal</option>
+              </select>
+            </label>
+            <div class="paramRow"><span>umbral</span><input id="thrRange" type="range" min="-1" max="1" step="0.01" value="0.5"><input id="thr" type="number" min="-1" max="1" step="0.01" value="0.5"></div>
+          </div>
+        </details>
+        <details open>
+          <summary>Salida</summary>
+          <div class="detailsBody">
+            <div class="paramBox">
+              <div class="paramTitle">Neurona final <code>z = v₁a₁ + v₂a₂ + β</code></div>
+              <div class="paramRow"><span>v₁</span><input id="ov1Range" type="range" min="-4" max="4" step="0.05" value="1"><input id="ov1" type="number" step="0.05" value="1"></div>
+              <div class="paramRow"><span>v₂</span><input id="ov2Range" type="range" min="-4" max="4" step="0.05" value="1"><input id="ov2" type="number" step="0.05" value="1"></div>
+              <div class="paramRow"><span>β</span><input id="obRange" type="range" min="-4" max="4" step="0.05" value="-1.5"><input id="ob" type="number" step="0.05" value="-1.5"></div>
+            </div>
+          </div>
+        </details>
+      </div>
+      <details open style="margin-top:12px">
+        <summary>Rectas de las neuronas ocultas</summary>
+        <div class="detailsBody" style="grid-template-columns:1fr 1fr">
+          <div class="paramBox">
+            <div class="paramTitle">H₁ <code>y = m₁x + b₁</code></div>
+            <div class="paramRow"><span>m₁</span><input id="h1mRange" type="range" min="-3" max="3" step="0.05" value="-1"><input id="h1m" type="number" step="0.05" value="-1"></div>
+            <div class="paramRow"><span>b₁</span><input id="h1bRange" type="range" min="-1.5" max="1.5" step="0.05" value="-0.35"><input id="h1b" type="number" step="0.05" value="-0.35"></div>
+            <label>Lado positivo
+              <select id="h1side"><option value="1">encima de la recta</option><option value="-1">debajo de la recta</option></select>
+            </label>
+          </div>
+          <div class="paramBox">
+            <div class="paramTitle">H₂ <code>y = m₂x + b₂</code></div>
+            <div class="paramRow"><span>m₂</span><input id="h2mRange" type="range" min="-3" max="3" step="0.05" value="-1"><input id="h2m" type="number" step="0.05" value="-1"></div>
+            <div class="paramRow"><span>b₂</span><input id="h2bRange" type="range" min="-1.5" max="1.5" step="0.05" value="0.35"><input id="h2b" type="number" step="0.05" value="0.35"></div>
+            <label>Lado positivo
+              <select id="h2side"><option value="1">encima de la recta</option><option value="-1" selected>debajo de la recta</option></select>
+            </label>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="cardHead"><h2>Predicción y métricas</h2><span class="valuePill" id="npoints">n = 0</span></div>
+    <div class="cardBody">
+      <div class="bigPred">
+        <div class="class" id="predClass">1</div>
+        <div class="desc" id="predDesc">clase predicha para X*</div>
+      </div>
+      <div class="flowList" id="flowList"></div>
+      <table aria-label="Matriz de confusión">
+        <thead><tr><th></th><th>Pred. 1</th><th>Pred. 0</th></tr></thead>
+        <tbody>
+          <tr><th>Real 1</th><td id="tp">0</td><td id="fn">0</td></tr>
+          <tr><th>Real 0</th><td id="fp">0</td><td id="tn">0</td></tr>
+        </tbody>
+      </table>
+      <div class="metricsGrid" style="margin-top:12px">
+        <div class="metric"><div class="num" id="acc">0%</div><div class="lab">Exactitud</div></div>
+        <div class="metric"><div class="num" id="prec">0%</div><div class="lab">Precisión</div></div>
+        <div class="metric"><div class="num" id="rec">0%</div><div class="lab">Revocación</div></div>
+        <div class="metric"><div class="num" id="f1">0%</div><div class="lab">F-score</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  const $ = (id)=>document.getElementById(id);
+  const plane = $('plane');
+  const ctx = plane.getContext('2d');
+  const svg = $('network');
+
+  const state = {
+    particle:{x:0.20,y:-0.20},
+    dataset:'diagonal',
+    data:[],
+    actHidden:'step',
+    actOut:'step',
+    threshold:0.5,
+    h:[
+      {m:-1,b:-0.35,side:1,name:'H₁'},
+      {m:-1,b:0.35,side:-1,name:'H₂'}
+    ],
+    out:{v1:1,v2:1,b:-1.5},
+    drag:null,
+    pulses:[],
+    animating:false
+  };
+
+  const ids = [
+    ['h1m','h1mRange',()=>state.h[0].m,v=>state.h[0].m=v],
+    ['h1b','h1bRange',()=>state.h[0].b,v=>state.h[0].b=v],
+    ['h2m','h2mRange',()=>state.h[1].m,v=>state.h[1].m=v],
+    ['h2b','h2bRange',()=>state.h[1].b,v=>state.h[1].b=v],
+    ['ov1','ov1Range',()=>state.out.v1,v=>state.out.v1=v],
+    ['ov2','ov2Range',()=>state.out.v2,v=>state.out.v2=v],
+    ['ob','obRange',()=>state.out.b,v=>state.out.b=v],
+    ['thr','thrRange',()=>state.threshold,v=>state.threshold=v]
+  ];
+
+  function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+  function fmt(v,d=2){return Number.isFinite(v)?v.toFixed(d):'—';}
+  function pct(v){return (100*v).toFixed(0)+'%';}
+  function sgnText(s){return s>0?'encima':'debajo';}
+  function act(name,z){
+    if(name==='step') return z>=0?1:0;
+    if(name==='sigmoid') return 1/(1+Math.exp(-z));
+    if(name==='tanh') return Math.tanh(z);
+    if(name==='relu') return Math.max(0,z);
+    if(name==='leaky') return z>=0?z:0.1*z;
+    return z;
+  }
+  function activationLabel(name){
+    return {step:'escalón',sigmoid:'sigmoide',tanh:'tanh',relu:'ReLU',leaky:'Leaky ReLU',linear:'lineal'}[name] || name;
+  }
+  function neuronWeights(h){
+    return {wx:-h.side*h.m, wy:h.side, beta:-h.side*h.b};
+  }
+  function forward(p){
+    const hs = state.h.map(h=>{
+      const z = h.side * (p.y - (h.m*p.x + h.b));
+      const a = act(state.actHidden,z);
+      const w = neuronWeights(h);
+      return {z,a,w};
+    });
+    const zo = state.out.v1*hs[0].a + state.out.v2*hs[1].a + state.out.b;
+    const y = act(state.actOut, zo);
+    const pred = y >= state.threshold ? 1 : 0;
+    return {h:hs,zo,y,pred};
+  }
+  function genData(kind){
+    const pts=[];
+    function add(x,y,label){pts.push({x,y,label});}
+    if(kind==='diagonal'){
+      const centers = [
+        [-0.78, 0.78,1], [0.78,-0.78,1],
+        [-0.78,-0.78,0], [0.78,0.78,0]
+      ];
+      let seed=7;
+      function rnd(){seed=(seed*9301+49297)%233280;return seed/233280;}
+      centers.forEach(([cx,cy,l])=>{
+        for(let i=0;i<10;i++){
+          const jx=(rnd()-.5)*0.20, jy=(rnd()-.5)*0.20;
+          add(clamp(cx+jx,-.95,.95),clamp(cy+jy,-.95,.95),l);
+        }
+      });
+    } else if(kind.endsWith('4')){
+      const bools=[[-.8,-.8,0,0],[-.8,.8,0,1],[.8,-.8,1,0],[.8,.8,1,1]];
+      bools.forEach(([x,y,a,b])=>{
+        let label=0;
+        if(kind==='xor4') label=(a+b===1)?1:0;
+        if(kind==='xnor4') label=(a===b)?1:0;
+        if(kind==='and4') label=(a&&b)?1:0;
+        if(kind==='or4') label=(a||b)?1:0;
+        add(x,y,label);
+      });
+    } else if(kind==='circle'){
+      for(let i=0;i<72;i++){
+        const t=i*2*Math.PI/72;
+        const r=i%2?0.74:0.88;
+        add(Math.cos(t)*r, Math.sin(t)*r, 0);
+      }
+      for(let i=0;i<28;i++){
+        const t=i*2*Math.PI/28;
+        const r=0.18+0.25*((i*37)%100)/100;
+        add(Math.cos(t)*r, Math.sin(t)*r, 1);
+      }
+    }
+    return pts;
+  }
+
+  function applyPreset(kind){
+    state.actHidden='step'; state.actOut='step'; state.threshold=0.5;
+    if(kind==='diagonal' || kind==='xor4'){
+      state.h[0]={m:-1,b:-0.35,side:1,name:'H₁'};
+      state.h[1]={m:-1,b:0.35,side:-1,name:'H₂'};
+      state.out={v1:1,v2:1,b:-1.5};
+      state.particle={x:0.35,y:-0.35};
+    } else if(kind==='xnor4'){
+      state.h[0]={m:-1,b:-0.35,side:1,name:'H₁'};
+      state.h[1]={m:-1,b:0.35,side:-1,name:'H₂'};
+      state.out={v1:-1,v2:-1,b:0.5};
+      state.particle={x:0.35,y:0.35};
+    } else if(kind==='and4'){
+      state.h[0]={m:-1,b:0.65,side:1,name:'H₁'};
+      state.h[1]={m:-1,b:0.65,side:1,name:'H₂'};
+      state.out={v1:1,v2:0,b:-0.5};
+      state.particle={x:0.8,y:0.8};
+    } else if(kind==='or4'){
+      state.h[0]={m:-1,b:-0.65,side:1,name:'H₁'};
+      state.h[1]={m:-1,b:-0.65,side:1,name:'H₂'};
+      state.out={v1:1,v2:0,b:-0.5};
+      state.particle={x:0.8,y:-0.8};
+    } else if(kind==='circle'){
+      state.h[0]={m:0,b:0.45,side:-1,name:'H₁'};
+      state.h[1]={m:0,b:-0.45,side:1,name:'H₂'};
+      state.out={v1:1,v2:1,b:-1.5};
+      state.particle={x:0.0,y:0.0};
+    }
+    syncInputsFromState();
+    updateAll();
+  }
+
+  function W(){return plane.width;} function H(){return plane.height;}
+  const pad=50;
+  function xToPx(x){return pad+(x+1)/2*(W()-2*pad);}
+  function yToPx(y){return H()-pad-(y+1)/2*(H()-2*pad);}
+  function pxToX(px){return ((px-pad)/(W()-2*pad))*2-1;}
+  function pyToY(py){return -(((py-pad)/(H()-2*pad))*2-1);}
+
+  function drawPlane(){
+    const w=W(), h=H();
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='#e7e7e4';ctx.lineWidth=1;
+    for(let v=-1;v<=1.001;v+=0.25){
+      ctx.beginPath();ctx.moveTo(xToPx(v),pad);ctx.lineTo(xToPx(v),h-pad);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(pad,yToPx(v));ctx.lineTo(w-pad,yToPx(v));ctx.stroke();
+    }
+    ctx.strokeStyle='#111';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(pad,yToPx(0));ctx.lineTo(w-pad,yToPx(0));ctx.stroke();
+    ctx.beginPath();ctx.moveTo(xToPx(0),pad);ctx.lineTo(xToPx(0),h-pad);ctx.stroke();
+    ctx.strokeRect(pad,pad,w-2*pad,h-2*pad);
+
+    // predicted region sampled lightly
+    const step=16;
+    ctx.fillStyle='rgba(0,0,0,0.035)';
+    for(let px=pad;px<w-pad;px+=step){
+      for(let py=pad;py<h-pad;py+=step){
+        const p={x:pxToX(px+step/2),y:pyToY(py+step/2)};
+        if(forward(p).pred===1) ctx.fillRect(px,py,step,step);
+      }
+    }
+
+    state.h.forEach((hh,idx)=>drawLine(hh,idx));
+
+    state.data.forEach(p=>{
+      const px=xToPx(p.x), py=yToPx(p.y);
+      ctx.beginPath();
+      ctx.arc(px,py,7,0,Math.PI*2);
+      ctx.fillStyle=p.label? '#111':'#fff';
+      ctx.fill();
+      ctx.lineWidth=2; ctx.strokeStyle='#111'; ctx.stroke();
+    });
+
+    // particle
+    const pp=state.particle;
+    const px=xToPx(pp.x), py=yToPx(pp.y);
+    ctx.beginPath();ctx.arc(px,py,11,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.stroke();
+    ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fillStyle='#111';ctx.fill();
+    ctx.fillStyle='#111';ctx.font='bold 18px Ubuntu, sans-serif';ctx.fillText('X*',px+14,py-12);
+
+    ctx.fillStyle='#555';ctx.font='bold 15px Ubuntu, sans-serif';
+    ctx.fillText('x₁', w-pad+14, yToPx(0)+5);
+    ctx.fillText('x₂', xToPx(0)-8, pad-14);
+  }
+  function linePointsFor(hh){
+    const x1=-1, x2=1;
+    return {x1, y1:hh.m*x1+hh.b, x2, y2:hh.m*x2+hh.b};
+  }
+  function drawLine(hh,idx){
+    const p=linePointsFor(hh);
+    ctx.save();
+    ctx.beginPath();ctx.rect(pad,pad,W()-2*pad,H()-2*pad);ctx.clip();
+    ctx.setLineDash(idx===0?[]:[12,8]);
+    ctx.strokeStyle='#111';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(xToPx(p.x1),yToPx(p.y1));ctx.lineTo(xToPx(p.x2),yToPx(p.y2));ctx.stroke();
+    ctx.setLineDash([]);
+    const mx=(xToPx(-.82)+xToPx(-.55))/2;
+    const my=yToPx(hh.m*(-.68)+hh.b);
+    ctx.fillStyle='#fff';ctx.strokeStyle='#111';ctx.lineWidth=1.5;
+    roundRect(ctx,mx-24,my-14,48,28,12,true,true);
+    ctx.fillStyle='#111';ctx.font='bold 15px Ubuntu, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(idx===0?'H₁':'H₂',mx,my);
+    ctx.restore();ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  }
+  function roundRect(ctx,x,y,w,h,r,fill,stroke){
+    ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();if(fill)ctx.fill();if(stroke)ctx.stroke();
+  }
+
+  function drawMiniNeuron(g,cx,cy,r,hh,idx){
+    const id='clip'+idx;
+    const defs = create('defs');
+    const clip = create('clipPath',{id});
+    clip.appendChild(create('circle',{cx,cy,r:r-3}));defs.appendChild(clip);g.appendChild(defs);
+    g.appendChild(create('circle',{cx,cy,r,fill:'#fff',stroke:'#111','stroke-width':2.4}));
+    const gg = create('g',{'clip-path':`url(#${id})`});
+    gg.appendChild(create('rect',{x:cx-r,y:cy-r,width:2*r,height:2*r,fill:'#fff'}));
+    gg.appendChild(create('line',{x1:cx-r,y1:cy,x2:cx+r,y2:cy,stroke:'#e2e2df','stroke-width':1}));
+    gg.appendChild(create('line',{x1:cx,y1:cy-r,x2:cx,y2:cy+r,stroke:'#e2e2df','stroke-width':1}));
+    const sx=x=>cx+x*r*.70;
+    const sy=y=>cy-y*r*.70;
+    const x1=-1,x2=1,y1=hh.m*x1+hh.b,y2=hh.m*x2+hh.b;
+    gg.appendChild(create('line',{x1:sx(x1),y1:sy(y1),x2:sx(x2),y2:sy(y2),stroke:'#111','stroke-width':3,'stroke-dasharray':idx===1?'7 5':''}));
+    state.data.slice(0,24).forEach(p=>{
+      gg.appendChild(create('circle',{cx:sx(p.x),cy:sy(p.y),r:2.8,fill:p.label?'#111':'#fff',stroke:'#111','stroke-width':1}));
+    });
+    g.appendChild(gg);
+    g.appendChild(create('text',{x:cx,y:cy+r+20,'text-anchor':'middle','font-size':16,'font-weight':900,fill:'#111'},idx===0?'H₁':'H₂'));
+  }
+
+  function create(tag,attrs={},text){
+    const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+    if(text!==undefined)el.textContent=text;
+    return el;
+  }
+  function addText(g,x,y,text,size=13,weight=700,anchor='middle',fill='#111'){
+    g.appendChild(create('text',{x,y,'text-anchor':anchor,'font-size':size,'font-weight':weight,fill,'font-family':'Ubuntu, Trebuchet MS, sans-serif'},text));
+  }
+  function addLine(g,x1,y1,x2,y2,label,offset=0){
+    g.appendChild(create('line',{x1,y1,x2,y2,stroke:'#111','stroke-width':1.7,'marker-end':'url(#arrow)'}));
+    const mx=(x1+x2)/2, my=(y1+y2)/2 + offset;
+    g.appendChild(create('rect',{x:mx-26,y:my-11,width:52,height:22,rx:11,fill:'#fff',stroke:'#dededb'}));
+    addText(g,mx,my+4,label,11,900);
+  }
+
+  function drawNetwork(){
+    const f=forward(state.particle);
+    svg.innerHTML='';
+    const defs=create('defs');
+    const marker=create('marker',{id:'arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'});
+    marker.appendChild(create('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'#111'}));defs.appendChild(marker);svg.appendChild(defs);
+    const g=create('g');svg.appendChild(g);
+    const pos={x1:[90,165],x2:[90,355],h1:[335,145],h2:[335,365],a1:[505,145],a2:[505,365],o:[710,255],p:[845,255]};
+    addText(g,70,70,'entrada',14,900); addText(g,305,70,'capa oculta',14,900); addText(g,475,70,'activación',14,900); addText(g,695,70,'salida',14,900);
+    // connections
+    const w0=neuronWeights(state.h[0]), w1=neuronWeights(state.h[1]);
+    addLine(g,pos.x1[0]+38,pos.x1[1],pos.h1[0]-55,pos.h1[1],`w=${fmt(w0.wx,1)}`,-18);
+    addLine(g,pos.x2[0]+38,pos.x2[1],pos.h1[0]-55,pos.h1[1],`w=${fmt(w0.wy,1)}`,18);
+    addLine(g,pos.x1[0]+38,pos.x1[1],pos.h2[0]-55,pos.h2[1],`w=${fmt(w1.wx,1)}`,18);
+    addLine(g,pos.x2[0]+38,pos.x2[1],pos.h2[0]-55,pos.h2[1],`w=${fmt(w1.wy,1)}`,-18);
+    addLine(g,pos.h1[0]+58,pos.h1[1],pos.a1[0]-46,pos.a1[1],'z₁');
+    addLine(g,pos.h2[0]+58,pos.h2[1],pos.a2[0]-46,pos.a2[1],'z₂');
+    addLine(g,pos.a1[0]+50,pos.a1[1],pos.o[0]-62,pos.o[1],`v₁=${fmt(state.out.v1,1)}`,-18);
+    addLine(g,pos.a2[0]+50,pos.a2[1],pos.o[0]-62,pos.o[1],`v₂=${fmt(state.out.v2,1)}`,18);
+    addLine(g,pos.o[0]+62,pos.o[1],pos.p[0]-36,pos.p[1],'ŷ');
+
+    // input nodes
+    [['x₁',state.particle.x,pos.x1],['x₂',state.particle.y,pos.x2]].forEach(([name,val,p])=>{
+      g.appendChild(create('circle',{cx:p[0],cy:p[1],r:38,fill:'#fff',stroke:'#111','stroke-width':2.2}));
+      addText(g,p[0],p[1]-5,name,19,900); addText(g,p[0],p[1]+17,fmt(val,2),14,800);
+    });
+    drawMiniNeuron(g,pos.h1[0],pos.h1[1],58,state.h[0],0);
+    drawMiniNeuron(g,pos.h2[0],pos.h2[1],58,state.h[1],1);
+    // activation pills
+    [[pos.a1,f.h[0],1],[pos.a2,f.h[1],2]].forEach(([p,hv,i])=>{
+      g.appendChild(create('rect',{x:p[0]-50,y:p[1]-36,width:100,height:72,rx:22,fill:'#111',stroke:'#111','stroke-width':1}));
+      addText(g,p[0],p[1]-12,activationLabel(state.actHidden),12,900,'middle','#fff');
+      addText(g,p[0],p[1]+10,`z${i}=${fmt(hv.z,2)}`,12,800,'middle','#fff');
+      addText(g,p[0],p[1]+29,`a${i}=${fmt(hv.a,2)}`,12,800,'middle','#fff');
+    });
+    // output
+    g.appendChild(create('circle',{cx:pos.o[0],cy:pos.o[1],r:62,fill:'#fff',stroke:'#111','stroke-width':2.4}));
+    addText(g,pos.o[0],pos.o[1]-21,'Salida',16,900);
+    addText(g,pos.o[0],pos.o[1]+1,activationLabel(state.actOut),11,900);
+    addText(g,pos.o[0],pos.o[1]+23,`z=${fmt(f.zo,2)}`,12,800);
+    addText(g,pos.o[0],pos.o[1]+42,`ŷ=${fmt(f.y,2)}`,12,800);
+    addText(g,pos.o[0],pos.o[1]+88,`β=${fmt(state.out.b,2)}`,12,900);
+    // prediction
+    g.appendChild(create('rect',{x:pos.p[0]-38,y:pos.p[1]-44,width:76,height:88,rx:22,fill:f.pred?'#111':'#fff',stroke:'#111','stroke-width':2.2}));
+    addText(g,pos.p[0],pos.p[1]-10,'clase',12,900,'middle',f.pred?'#fff':'#111');
+    addText(g,pos.p[0],pos.p[1]+25,String(f.pred),40,900,'middle',f.pred?'#fff':'#111');
+
+    // bias labels near hidden
+    addText(g,pos.h1[0],pos.h1[1]-78,`β₁=${fmt(w0.beta,2)}`,12,900);
+    addText(g,pos.h2[0],pos.h2[1]-78,`β₂=${fmt(w1.beta,2)}`,12,900);
+
+    // pulses
+    state.pulses.forEach(p=>{
+      g.appendChild(create('circle',{cx:p.x,cy:p.y,r:p.r||7,fill:'#111',stroke:'#fff','stroke-width':2}));
+    });
+  }
+
+  function calcMetrics(){
+    let TP=0,TN=0,FP=0,FN=0;
+    state.data.forEach(p=>{
+      const pred=forward(p).pred;
+      if(p.label===1 && pred===1) TP++;
+      else if(p.label===0 && pred===0) TN++;
+      else if(p.label===0 && pred===1) FP++;
+      else if(p.label===1 && pred===0) FN++;
+    });
+    const n=state.data.length || 1;
+    const acc=(TP+TN)/n;
+    const prec=TP+FP?TP/(TP+FP):0;
+    const rec=TP+FN?TP/(TP+FN):0;
+    const f1=prec+rec?2*prec*rec/(prec+rec):0;
+    return {TP,TN,FP,FN,acc,prec,rec,f1};
+  }
+  function updateMetrics(){
+    const f=forward(state.particle), m=calcMetrics();
+    $('predClass').textContent=f.pred;
+    $('predDesc').textContent=`ŷ = ${fmt(f.y,3)}  ·  umbral = ${fmt(state.threshold,2)}`;
+    $('tp').textContent=m.TP; $('tn').textContent=m.TN; $('fp').textContent=m.FP; $('fn').textContent=m.FN;
+    $('acc').textContent=pct(m.acc); $('prec').textContent=pct(m.prec); $('rec').textContent=pct(m.rec); $('f1').textContent=pct(m.f1);
+    $('npoints').textContent=`n = ${state.data.length}`;
+    $('particleLabel').textContent=`X* = (${fmt(state.particle.x,2)}, ${fmt(state.particle.y,2)})`;
+    $('flowList').innerHTML = `
+      <div class="flowItem"><b>Entrada:</b> x₁=${fmt(state.particle.x,2)}, x₂=${fmt(state.particle.y,2)}</div>
+      <div class="flowItem"><b>H₁:</b> z₁=${fmt(f.h[0].z,3)} → a₁=${fmt(f.h[0].a,3)} · lado positivo: ${sgnText(state.h[0].side)}</div>
+      <div class="flowItem"><b>H₂:</b> z₂=${fmt(f.h[1].z,3)} → a₂=${fmt(f.h[1].a,3)} · lado positivo: ${sgnText(state.h[1].side)}</div>
+      <div class="flowItem"><b>Salida:</b> z=${fmt(f.zo,3)} → ŷ=${fmt(f.y,3)} → clase ${f.pred}</div>`;
+  }
+
+  function syncInputsFromState(){
+    ids.forEach(([n,r,get])=>{ $(n).value=get(); $(r).value=get(); });
+    $('px').value=fmt(state.particle.x,2); $('py').value=fmt(state.particle.y,2);
+    $('actHidden').value=state.actHidden; $('actOut').value=state.actOut;
+    $('h1side').value=String(state.h[0].side); $('h2side').value=String(state.h[1].side);
+    $('dataset').value=state.dataset;
+  }
+  function updateAll(){
+    drawPlane();drawNetwork();updateMetrics();
+  }
+
+  function setupControls(){
+    ids.forEach(([num,range,get,set])=>{
+      function handler(src){
+        const v=parseFloat(src.value); if(!Number.isFinite(v)) return;
+        set(v); $(num).value=v; $(range).value=v; updateAll();
+      }
+      $(num).addEventListener('input',e=>handler(e.target));
+      $(range).addEventListener('input',e=>handler(e.target));
+    });
+    $('px').addEventListener('input',e=>{state.particle.x=clamp(parseFloat(e.target.value)||0,-1,1);syncInputsFromState();updateAll();});
+    $('py').addEventListener('input',e=>{state.particle.y=clamp(parseFloat(e.target.value)||0,-1,1);syncInputsFromState();updateAll();});
+    $('actHidden').addEventListener('change',e=>{state.actHidden=e.target.value;updateAll();});
+    $('actOut').addEventListener('change',e=>{state.actOut=e.target.value;updateAll();});
+    $('h1side').addEventListener('change',e=>{state.h[0].side=parseInt(e.target.value,10);updateAll();});
+    $('h2side').addEventListener('change',e=>{state.h[1].side=parseInt(e.target.value,10);updateAll();});
+    $('dataset').addEventListener('change',e=>{state.dataset=e.target.value;state.data=genData(state.dataset);applyPreset(state.dataset);});
+    $('presetBtn').addEventListener('click',()=>applyPreset(state.dataset));
+    $('randomBtn').addEventListener('click',()=>{state.particle.x=+(Math.random()*2-1).toFixed(2);state.particle.y=+(Math.random()*2-1).toFixed(2);syncInputsFromState();updateAll();});
+    $('animateBtn').addEventListener('click',animateParticle);
+  }
+
+  function distPointToLine(px,py,hh){
+    const x=pxToX(px), y=pyToY(py);
+    const num=Math.abs(y - hh.m*x - hh.b);
+    const den=Math.sqrt(hh.m*hh.m+1);
+    return num/den;
+  }
+  plane.addEventListener('pointerdown',e=>{
+    const rect=plane.getBoundingClientRect();
+    const px=(e.clientX-rect.left)*plane.width/rect.width;
+    const py=(e.clientY-rect.top)*plane.height/rect.height;
+    const dx=px-xToPx(state.particle.x), dy=py-yToPx(state.particle.y);
+    if(Math.hypot(dx,dy)<22){state.drag={type:'particle'};plane.setPointerCapture(e.pointerId);return;}
+    const d0=distPointToLine(px,py,state.h[0]), d1=distPointToLine(px,py,state.h[1]);
+    if(Math.min(d0,d1)<0.08){state.drag={type:'line',idx:d0<d1?0:1};plane.setPointerCapture(e.pointerId);return;}
+  });
+  plane.addEventListener('pointermove',e=>{
+    if(!state.drag) return;
+    const rect=plane.getBoundingClientRect();
+    const px=(e.clientX-rect.left)*plane.width/rect.width;
+    const py=(e.clientY-rect.top)*plane.height/rect.height;
+    const x=clamp(pxToX(px),-1,1), y=clamp(pyToY(py),-1,1);
+    if(state.drag.type==='particle'){
+      state.particle.x=x; state.particle.y=y;
+    } else if(state.drag.type==='line'){
+      const hh=state.h[state.drag.idx];
+      hh.b=clamp(y-hh.m*x,-1.5,1.5);
+    }
+    syncInputsFromState();updateAll();
+  });
+  plane.addEventListener('pointerup',e=>{state.drag=null;try{plane.releasePointerCapture(e.pointerId)}catch(_){}});
+  plane.addEventListener('pointercancel',()=>state.drag=null);
+
+  function lerp(a,b,t){return a+(b-a)*t;}
+  function makePulse(a,b,t,r=7){return {x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t),r};}
+  function animateParticle(){
+    if(state.animating) return;
+    state.animating=true;
+    const pos={x1:[90,165],x2:[90,355],h1:[335,145],h2:[335,365],a1:[505,145],a2:[505,365],o:[710,255],p:[845,255]};
+    const phases=[
+      {dur:850, pulses:t=>[makePulse(pos.x1,pos.h1,t),makePulse(pos.x2,pos.h1,t),makePulse(pos.x1,pos.h2,t),makePulse(pos.x2,pos.h2,t)]},
+      {dur:550, pulses:t=>[makePulse(pos.h1,pos.a1,t,8),makePulse(pos.h2,pos.a2,t,8)]},
+      {dur:850, pulses:t=>[makePulse(pos.a1,pos.o,t,8),makePulse(pos.a2,pos.o,t,8)]},
+      {dur:600, pulses:t=>[makePulse(pos.o,pos.p,t,9)]}
+    ];
+    let phase=0, start=null;
+    function frame(ts){
+      if(!start) start=ts;
+      const ph=phases[phase];
+      let t=(ts-start)/ph.dur;
+      if(t>1) t=1;
+      state.pulses=ph.pulses(ease(t));
+      drawNetwork();
+      if(t>=1){
+        phase++; start=ts;
+        if(phase>=phases.length){state.pulses=[];state.animating=false;drawNetwork();return;}
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
+
+  function init(){
+    state.data=genData(state.dataset);
+    setupControls();syncInputsFromState();updateAll();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
